@@ -1,0 +1,48 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --ink: #0d0d0e;
+  --surface: #161618;
+  --line: #2a2a2d;
+  --ivory: #f3efe7;
+  --muted: #8b8881;
+  --faint: #55534f;
+  --work: #d8b98c;
+  --rest: #93aca3;
+  --accent: var(--work);
+  color-scheme: dark;
+}
+
+html, body, #root { height: 100%; }
+
+body {
+  margin: 0;
+  background: var(--ink);
+  color: var(--ivory);
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', 'Helvetica Neue', sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior: none;
+  user-select: none;
+}
+
+input { user-select: text; }
+
+@layer components {
+  .screen {
+    @apply min-h-full max-w-md mx-auto px-5;
+    padding-top: max(env(safe-area-inset-top), 12px);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .eyebrow { @apply text-[11px] uppercase tracking-[0.22em] text-muted; }
+  .card { @apply bg-surface rounded-2xl px-4 py-4; }
+  .btn-ghost { @apply rounded-2xl border border-line py-4 text-[15px] text-ivory/90 active:bg-surface transition; }
+  .btn-solid { @apply rounded-full bg-ivory text-ink px-8 py-3 text-[15px] font-medium active:scale-95 transition; }
+  .step { @apply h-7 w-7 rounded-full bg-ink border border-line text-ivory/80 grid place-items-center text-[17px] leading-none active:bg-line; }
+  .ctl { @apply h-12 w-12 rounded-full grid place-items-center text-ivory/80 active:bg-surface transition; }
+}
+
+.phase-work { --accent: var(--work); }
+.phase-rest { --accent: var(--rest); }
