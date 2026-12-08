@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { type Circuit, buildTimeline, fmt } from '../lib/types';
-import { doneBeep, goBeep, tick } from '../lib/sound';
+import { doneBeep, goBeep, say, tick } from '../lib/sound';
 
 type Props = { circuit: Circuit; onExit: () => void };
 
@@ -17,6 +17,12 @@ export default function Player({ circuit, onExit }: Props) {
   const lastWhole = useRef<number | null>(null);
   const idxRef = useRef(0);
   const wake = useRef<WakeLockSentinel | null>(null);
+
+  // Sans préparation, la séance démarre directement sur un exercice
+  useEffect(() => {
+    if (segs[0]?.type === 'work') say("C'est parti");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Écran maintenu allumé pendant la séance
   useEffect(() => {
@@ -43,8 +49,15 @@ export default function Player({ circuit, onExit }: Props) {
       setRunning(false);
       setRemaining(0);
       doneBeep();
+      setTimeout(() => say('Entraînement terminé'), 700);
       return;
     }
+    // Annonce vocale à chaque changement de phase
+    const prevType = segs[idxRef.current]?.type;
+    const t = segs[i].type;
+    const firstWork = segs.findIndex((s) => s.type === 'work');
+    if (t === 'work') say(i === firstWork && prevType !== 'work' && idxRef.current <= firstWork ? "C'est parti" : 'Exercice');
+    else if ((t === 'rest' || t === 'roundRest') && prevType !== t) say('Repos');
     idxRef.current = i;
     setIdx(i);
     const d = segs[i].duration - carry;

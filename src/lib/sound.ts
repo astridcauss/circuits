@@ -42,3 +42,47 @@ export const doneBeep = () => {
   setTimeout(() => beep(1320, 0.4), 360);
   navigator.vibrate?.([150, 80, 150]);
 };
+
+// ---- Annonces vocales (synthèse vocale du téléphone, en français) ----
+let voice: SpeechSynthesisVoice | null = null;
+
+function pickVoice() {
+  const all = window.speechSynthesis?.getVoices() ?? [];
+  const fr = all.filter((v) => v.lang?.toLowerCase().startsWith('fr'));
+  voice = fr.find((v) => /fr[-_]FR/i.test(v.lang) && v.localService) ?? fr.find((v) => /fr[-_]FR/i.test(v.lang)) ?? fr[0] ?? null;
+}
+
+if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+  pickVoice();
+  window.speechSynthesis.addEventListener?.('voiceschanged', pickVoice);
+}
+
+export function say(text: string) {
+  try {
+    const s = window.speechSynthesis;
+    if (!s) return;
+    s.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = 'fr-FR';
+    if (voice) u.voice = voice;
+    u.rate = 1.05;
+    u.volume = 1;
+    s.speak(u);
+  } catch {
+    /* synthèse vocale indisponible */
+  }
+}
+
+// iOS n'autorise la voix qu'après un premier tap : on « amorce » avec une phrase muette
+export function unlockVoice() {
+  try {
+    const s = window.speechSynthesis;
+    if (!s) return;
+    pickVoice();
+    const u = new SpeechSynthesisUtterance(' ');
+    u.volume = 0;
+    s.speak(u);
+  } catch {
+    /* ignore */
+  }
+}

@@ -4,7 +4,7 @@ import Editor from './components/Editor';
 import Player from './components/Player';
 import { useCircuits } from './lib/store';
 import { type Circuit, uid } from './lib/types';
-import { unlockAudio } from './lib/sound';
+import { unlockAudio, unlockVoice } from './lib/sound';
 
 type View = { name: 'home' } | { name: 'edit'; circuit: Circuit; isNew: boolean } | { name: 'play'; circuit: Circuit };
 
@@ -49,6 +49,7 @@ export default function App() {
       onEdit={(c) => setView({ name: 'edit', circuit: c, isNew: false })}
       onStart={(c) => {
         unlockAudio();
+        unlockVoice();
         setView({ name: 'play', circuit: c });
       }}
     />
