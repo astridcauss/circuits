@@ -54,8 +54,34 @@ export function unlockAudio() {
   }
 }
 
+// Relance le moteur audio s'il a été suspendu (app passée en arrière-plan, appel, autre app audio…)
+export function ensureAudio() {
+  mixWithMusic();
+  try {
+    if (!ctx || ctx.state === 'closed') {
+      ctx = new (window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)();
+      master = null;
+    }
+    if (ctx.state !== 'running') ctx.resume().catch(() => {});
+  } catch {
+    /* ignore */
+  }
+}
+
+if (typeof document !== 'undefined') {
+  // Au retour dans l'app, et au moindre tap (iOS exige parfois un geste pour relancer le son)
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && ctx) ensureAudio();
+  });
+  window.addEventListener('pageshow', () => ctx && ensureAudio());
+  window.addEventListener('focus', () => ctx && ensureAudio());
+  document.addEventListener('touchstart', () => ctx && ensureAudio(), { passive: true });
+  document.addEventListener('pointerdown', () => ctx && ensureAudio());
+}
+
 export function beep(freq = 880, dur = 0.12, vol = 0.9) {
   if (!ctx) return;
+  ensureAudio();
   const o = ctx.createOscillator();
   const g = ctx.createGain();
   o.type = 'sine';
@@ -72,6 +98,7 @@ export function beep(freq = 880, dur = 0.12, vol = 0.9) {
 // « Gling » : petite cloche (fondamentale + partiels inharmoniques, longue décroissance)
 export function bell(base = 1318, vol = 1) {
   if (!ctx) return;
+  ensureAudio();
   const t = ctx.currentTime;
   [[1, 1, 1.6], [2, 0.5, 1.0], [2.76, 0.45, 0.8], [5.4, 0.15, 0.4]].forEach(([mult, amp, dur]) => {
     const o = ctx!.createOscillator();

@@ -83,7 +83,14 @@ export default function Player({ circuit, onExit }: Props) {
     const loop = () => {
       const left = (endAt.current - performance.now()) / 1000;
       if (left <= 0) {
-        goTo(idxRef.current + 1, Math.min(-left, 0.5));
+        // Rattrape les phases écoulées pendant que l'app était en arrière-plan
+        let i = idxRef.current + 1;
+        let over = -left;
+        while (i < segs.length && over >= segs[i].duration) {
+          over -= segs[i].duration;
+          i++;
+        }
+        goTo(i, Math.min(over, segs[i]?.duration ?? 0));
       } else {
         const whole = Math.ceil(left);
         if (whole <= 3 && whole !== lastWhole.current) {
