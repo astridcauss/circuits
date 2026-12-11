@@ -56,8 +56,9 @@ export default function Player({ circuit, onExit }: Props) {
     const prevType = segs[idxRef.current]?.type;
     const t = segs[i].type;
     const firstWork = segs.findIndex((s) => s.type === 'work');
-    if (t === 'work') say(i === firstWork && prevType !== 'work' && idxRef.current <= firstWork ? "C'est parti" : 'Exercice');
-    else if ((t === 'rest' || t === 'roundRest') && prevType !== t) say('Repos');
+    const announce = (txt: string) => setTimeout(() => say(txt), 250); // après le « gling »
+    if (t === 'work') announce(i === firstWork && prevType !== 'work' && idxRef.current <= firstWork ? "C'est parti" : 'Exercice');
+    else if ((t === 'rest' || t === 'roundRest') && prevType !== t) announce('Repos');
     idxRef.current = i;
     setIdx(i);
     const d = segs[i].duration - carry;
@@ -77,7 +78,11 @@ export default function Player({ circuit, onExit }: Props) {
       } else {
         const whole = Math.ceil(left);
         if (whole <= 3 && whole !== lastWhole.current) {
-          if (lastWhole.current !== null) tick();
+          // Décompte vocal 3, 2, 1 (seulement si la phase dure plus de 4 s)
+          if (lastWhole.current !== null || left > 2.9) {
+            tick();
+            if (segs[idxRef.current].duration > 4) say(String(whole));
+          }
           lastWhole.current = whole;
         }
         setRemaining(left);
