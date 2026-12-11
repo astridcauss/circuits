@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { type Circuit, buildTimeline, fmt } from '../lib/types';
-import { doneBeep, goBeep, say, tick } from '../lib/sound';
+import { doneBeep, restBell, say, startBell, tick, workBell } from '../lib/sound';
 
 type Props = { circuit: Circuit; onExit: () => void };
 
@@ -20,7 +20,10 @@ export default function Player({ circuit, onExit }: Props) {
 
   // Sans préparation, la séance démarre directement sur un exercice
   useEffect(() => {
-    if (segs[0]?.type === 'work') say("C'est parti");
+    if (segs[0]?.type === 'work') {
+      startBell();
+      say("C'est parti");
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -57,8 +60,15 @@ export default function Player({ circuit, onExit }: Props) {
     const t = segs[i].type;
     const firstWork = segs.findIndex((s) => s.type === 'work');
     const announce = (txt: string) => setTimeout(() => say(txt), 250); // après le « gling »
-    if (t === 'work') announce(i === firstWork && prevType !== 'work' && idxRef.current <= firstWork ? "C'est parti" : 'Exercice');
-    else if ((t === 'rest' || t === 'roundRest') && prevType !== t) announce('Repos');
+    const isStart = i === firstWork && prevType !== 'work' && idxRef.current <= firstWork;
+    if (t === 'work') {
+      if (isStart) startBell();
+      else workBell();
+      announce(isStart ? "C'est parti" : 'Exercice');
+    } else if (t === 'rest' || t === 'roundRest') {
+      restBell();
+      if (prevType !== t) announce('Repos');
+    }
     idxRef.current = i;
     setIdx(i);
     const d = segs[i].duration - carry;
@@ -73,7 +83,6 @@ export default function Player({ circuit, onExit }: Props) {
     const loop = () => {
       const left = (endAt.current - performance.now()) / 1000;
       if (left <= 0) {
-        goBeep();
         goTo(idxRef.current + 1, Math.min(-left, 0.5));
       } else {
         const whole = Math.ceil(left);

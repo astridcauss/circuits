@@ -62,9 +62,20 @@ export function bell(base = 1318, vol = 0.35) {
 }
 
 export const tick = () => beep(880, 0.06, 0.15);
-export const goBeep = () => {
-  bell();
+// Exercice : double gling aigu · Repos : gling grave · Départ : trois glings montants
+export const workBell = () => {
+  bell(1568);
+  setTimeout(() => bell(1568), 160);
   navigator.vibrate?.(200);
+};
+export const restBell = () => {
+  bell(988, 0.3);
+  navigator.vibrate?.(200);
+};
+export const startBell = () => {
+  bell(1175);
+  setTimeout(() => bell(1397), 150);
+  setTimeout(() => bell(1760), 300);
 };
 export const doneBeep = () => {
   beep(880, 0.15);
@@ -72,6 +83,23 @@ export const doneBeep = () => {
   setTimeout(() => beep(1320, 0.4), 360);
   navigator.vibrate?.([150, 80, 150]);
 };
+
+// Réglage : voix activée ? (désactivée par défaut, car sur iPhone elle coupe la musique)
+const VOICE_KEY = 'voice.v1';
+export function voiceEnabled() {
+  try {
+    return localStorage.getItem(VOICE_KEY) === 'on';
+  } catch {
+    return false;
+  }
+}
+export function setVoiceEnabled(on: boolean) {
+  try {
+    localStorage.setItem(VOICE_KEY, on ? 'on' : 'off');
+  } catch {
+    /* ignore */
+  }
+}
 
 // ---- Annonces vocales (synthèse vocale du téléphone, en français) ----
 let voice: SpeechSynthesisVoice | null = null;
@@ -88,6 +116,7 @@ if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
 }
 
 export function say(text: string, interrupt = true) {
+  if (!voiceEnabled()) return;
   mixWithMusic();
   try {
     const s = window.speechSynthesis;
@@ -106,6 +135,7 @@ export function say(text: string, interrupt = true) {
 
 // iOS n'autorise la voix qu'après un premier tap : on « amorce » avec une phrase muette
 export function unlockVoice() {
+  if (!voiceEnabled()) return;
   mixWithMusic();
   try {
     const s = window.speechSynthesis;

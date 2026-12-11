@@ -1,4 +1,6 @@
+import { useState } from 'react';
 import { type Circuit, fmt, totalDuration } from '../lib/types';
+import { setVoiceEnabled, voiceEnabled } from '../lib/sound';
 
 type Props = {
   circuits: Circuit[];
@@ -8,6 +10,11 @@ type Props = {
 };
 
 export default function Home({ circuits, onStart, onEdit, onNew }: Props) {
+  const [voice, setVoice] = useState(voiceEnabled);
+  const toggleVoice = () => {
+    setVoiceEnabled(!voice);
+    setVoice(!voice);
+  };
   return (
     <div className="screen">
       <header className="pt-6 pb-8">
@@ -42,6 +49,16 @@ export default function Home({ circuits, onStart, onEdit, onNew }: Props) {
 
       <button onClick={onNew} className="btn-ghost w-full mt-6">
         + Nouveau circuit
+      </button>
+
+      <button onClick={toggleVoice} className="card w-full mt-8 flex items-center justify-between text-left" role="switch" aria-checked={voice}>
+        <span>
+          <span className="block text-[15px]">Annonces vocales</span>
+          <span className="block text-muted text-[12px] mt-0.5">Sur iPhone, la voix met la musique en pause</span>
+        </span>
+        <span className={`h-7 w-12 rounded-full p-0.5 transition ${voice ? 'bg-ivory' : 'bg-line'}`}>
+          <span className={`block h-6 w-6 rounded-full transition ${voice ? 'translate-x-5 bg-ink' : 'bg-muted'}`} />
+        </span>
       </button>
     </div>
   );
