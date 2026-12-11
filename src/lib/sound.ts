@@ -1,4 +1,30 @@
 let ctx: AudioContext | null = null;
+let master: AudioNode | null = null;
+
+// Sortie commune : gain élevé + compresseur/limiteur, pour un son le plus fort possible sans saturer
+function out(): AudioNode {
+  if (master) return master;
+  const comp = ctx!.createDynamicsCompressor();
+  comp.threshold.value = -18;
+  comp.knee.value = 6;
+  comp.ratio.value = 12;
+  comp.attack.value = 0.002;
+  comp.release.value = 0.15;
+  const boost = ctx!.createGain();
+  boost.gain.value = 3;
+  // Limiteur doux (tanh) : son très fort sans grésillement
+  const clip = ctx!.createWaveShaper();
+  const curve = new Float32Array(2048);
+  for (let i = 0; i < curve.length; i++) {
+    const x = (i / (curve.length - 1)) * 2 - 1;
+    curve[i] = (0.95 * Math.tanh(1.5 * x)) / Math.tanh(1.5);
+  }
+  clip.curve = curve;
+  clip.oversample = '4x';
+  comp.connect(boost).connect(clip).connect(ctx!.destination);
+  master = comp;
+  return master;
+}
 
 // iOS (Safari 16.4+) : session audio « ambient » = nos sons se mélangent à la musique
 // au lieu de la mettre en pause. À régler AVANT de créer le son.
@@ -28,7 +54,7 @@ export function unlockAudio() {
   }
 }
 
-export function beep(freq = 880, dur = 0.12, vol = 0.25) {
+export function beep(freq = 880, dur = 0.12, vol = 0.9) {
   if (!ctx) return;
   const o = ctx.createOscillator();
   const g = ctx.createGain();
@@ -38,16 +64,16 @@ export function beep(freq = 880, dur = 0.12, vol = 0.25) {
   g.gain.setValueAtTime(0, t);
   g.gain.linearRampToValueAtTime(vol, t + 0.01);
   g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  o.connect(g).connect(ctx.destination);
+  o.connect(g).connect(out());
   o.start(t);
   o.stop(t + dur + 0.02);
 }
 
 // « Gling » : petite cloche (fondamentale + partiels inharmoniques, longue décroissance)
-export function bell(base = 1318, vol = 0.35) {
+export function bell(base = 1318, vol = 1) {
   if (!ctx) return;
   const t = ctx.currentTime;
-  [[1, 1, 1.4], [2.76, 0.35, 0.7], [5.4, 0.12, 0.35]].forEach(([mult, amp, dur]) => {
+  [[1, 1, 1.6], [2, 0.5, 1.0], [2.76, 0.45, 0.8], [5.4, 0.15, 0.4]].forEach(([mult, amp, dur]) => {
     const o = ctx!.createOscillator();
     const g = ctx!.createGain();
     o.type = 'sine';
@@ -55,13 +81,13 @@ export function bell(base = 1318, vol = 0.35) {
     g.gain.setValueAtTime(0, t);
     g.gain.linearRampToValueAtTime(vol * amp, t + 0.005);
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    o.connect(g).connect(ctx!.destination);
+    o.connect(g).connect(out());
     o.start(t);
     o.stop(t + dur + 0.05);
   });
 }
 
-export const tick = () => beep(880, 0.06, 0.15);
+export const tick = () => beep(1760, 0.09, 0.9);
 // Exercice : double gling aigu · Repos : gling grave · Départ : trois glings montants
 export const workBell = () => {
   bell(1568);
@@ -69,7 +95,7 @@ export const workBell = () => {
   navigator.vibrate?.(200);
 };
 export const restBell = () => {
-  bell(988, 0.3);
+  bell(988, 1);
   navigator.vibrate?.(200);
 };
 export const startBell = () => {
@@ -78,9 +104,9 @@ export const startBell = () => {
   setTimeout(() => bell(1760), 300);
 };
 export const doneBeep = () => {
-  beep(880, 0.15);
-  setTimeout(() => beep(1100, 0.15), 180);
-  setTimeout(() => beep(1320, 0.4), 360);
+  bell(1175);
+  setTimeout(() => bell(1397), 200);
+  setTimeout(() => bell(1760), 400);
   navigator.vibrate?.([150, 80, 150]);
 };
 
